@@ -8,25 +8,25 @@ st.set_page_config(page_title="40L Research Testing", page_icon="🔬", layout="
 RESULTS_FILE  = os.path.join(os.path.dirname(__file__), "research_results.csv")
 INVITE_CODE   = st.secrets.get("invite_code", "40Lresearch")
 NOTIFY_EMAIL  = "lizphonics1991@me.com"
-SENDGRID_KEY  = st.secrets.get("sendgrid_api_key", "")
+BREVO_KEY     = st.secrets.get("brevo_api_key", "")
 
 def send_email_results(subject, body):
-    """Send results email via SendGrid. Silently skips if key not configured."""
-    if not SENDGRID_KEY:
+    """Send results email via Brevo. Silently skips if key not configured."""
+    if not BREVO_KEY:
         return
     try:
         import urllib.request, json
         data = json.dumps({
-            "personalizations": [{"to": [{"email": NOTIFY_EMAIL}]}],
-            "from": {"email": NOTIFY_EMAIL, "name": "40L Research Test"},
+            "sender":  {"name": "40L Research Test", "email": NOTIFY_EMAIL},
+            "to":      [{"email": NOTIFY_EMAIL}],
             "subject": subject,
-            "content": [{"type": "text/plain", "value": body}],
+            "textContent": body,
         }).encode()
         req = urllib.request.Request(
-            "https://api.sendgrid.com/v3/mail/send",
+            "https://api.brevo.com/v3/smtp/email",
             data=data,
             headers={
-                "Authorization": f"Bearer {SENDGRID_KEY}",
+                "api-key": BREVO_KEY,
                 "Content-Type": "application/json",
             },
             method="POST",
