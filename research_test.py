@@ -5,7 +5,90 @@ from test_words import ORIGINAL, FORM_A, FORM_B, EXTRA, level_of
 
 st.set_page_config(page_title="40L Research Testing", page_icon="🔬", layout="centered")
 
-RESULTS_FILE  = os.path.join(os.path.dirname(__file__), "research_results.csv")
+RESULTS_FILE   = os.path.join(os.path.dirname(__file__), "research_results.csv")
+PAPER_TEST_URL = "https://thephonicspage.org/download/40lreadingtest.pdf"
+
+def make_word_sheet(title, word_list):
+    """Generate a printable HTML sheet for Form A or B in the same style as the paper test."""
+    rows_html = ""
+    for lv in range(1, 13):
+        words = [w for num, w in word_list if level_of(num) == lv]
+        if not words:
+            continue
+        row1, row2 = words[:5], words[5:]
+        def cells(wlist):
+            return "".join(f"<td>{w}</td>" for w in wlist)
+        rows_html += f"""
+        <tr class='level-row'>
+            <td class='lvnum' rowspan='2'>{lv}</td>{cells(row1)}
+        </tr>
+        <tr class='level-row'>{cells(row2)}</tr>
+        <tr class='spacer'><td colspan='6'></td></tr>"""
+
+    return f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
+<title>40L Research Test — {title}</title>
+<style>
+  body {{ font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; }}
+  h1 {{ font-size: 1.3rem; text-align: center; }}
+  h2 {{ font-size: 1rem; text-align: center; color: #555; font-weight: normal; margin-top: 0; }}
+  table {{ border-collapse: collapse; width: 100%; margin-top: 1.5rem; }}
+  td {{ padding: 0.35rem 0.5rem; font-size: 1.05rem; }}
+  .lvnum {{ font-weight: bold; font-size: 1.1rem; width: 2rem;
+            border-right: 1px solid #ccc; text-align: center; vertical-align: middle; }}
+  .level-row td:not(.lvnum) {{ width: 18%; }}
+  .spacer td {{ height: 0.5rem; }}
+  p {{ font-size: 0.85rem; color: #666; text-align: center; margin-top: 1.5rem; }}
+  @media print {{ body {{ margin: 1cm; }} }}
+</style></head><body>
+<h1>40L Quick Screen — {title}</h1>
+<h2>Research Version · Read each word aloud · Say "skip" for words you can't figure out</h2>
+<table>{rows_html}</table>
+<p>©2013 by 40L, www.40L.org &nbsp;·&nbsp; Research use only — not for distribution</p>
+</body></html>"""
+
+def make_extra_words_sheet():
+    """Generate a printable HTML sheet of Extra words in the same style as the paper test."""
+    from collections import defaultdict
+    levels = defaultdict(list)
+    for num, word in EXTRA:
+        levels[level_of(num)].append(word)
+
+    rows_html = ""
+    for lv in sorted(levels.keys()):
+        words = levels[lv]
+        row1 = words[:5]
+        row2 = words[5:] if len(words) > 5 else []
+        def cells(wlist):
+            return "".join(f"<td>{w}</td>" for w in wlist)
+        rows_html += f"""
+        <tr class='level-row'>
+            <td class='lvnum' rowspan='{"2" if row2 else "1"}'>{lv}</td>
+            {cells(row1)}
+        </tr>"""
+        if row2:
+            rows_html += f"<tr class='level-row'>{cells(row2)}</tr>"
+        rows_html += "<tr class='spacer'><td colspan='6'></td></tr>"
+
+    return f"""<!DOCTYPE html><html><head><meta charset='utf-8'>
+<title>40L Research Test — Extra Words</title>
+<style>
+  body {{ font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; }}
+  h1 {{ font-size: 1.3rem; text-align: center; }}
+  h2 {{ font-size: 1rem; text-align: center; color: #555; font-weight: normal; margin-top: 0; }}
+  table {{ border-collapse: collapse; width: 100%; margin-top: 1.5rem; }}
+  td {{ padding: 0.35rem 0.5rem; font-size: 1.05rem; }}
+  .lvnum {{ font-weight: bold; font-size: 1.1rem; width: 2rem;
+            border-right: 1px solid #ccc; text-align: center; vertical-align: middle; }}
+  .level-row td:not(.lvnum) {{ width: 18%; }}
+  .spacer td {{ height: 0.5rem; }}
+  p {{ font-size: 0.85rem; color: #666; text-align: center; margin-top: 1.5rem; }}
+  @media print {{ body {{ margin: 1cm; }} }}
+</style></head><body>
+<h1>40L Quick Screen — Extra Words</h1>
+<h2>Research Version · Read each word aloud · Say "skip" for words you can't figure out</h2>
+<table>{rows_html}</table>
+<p>©2013 by 40L, www.40L.org &nbsp;·&nbsp; Extra words for research use only — not for distribution</p>
+</body></html>"""
 INVITE_CODE   = st.secrets.get("invite_code", "40Lresearch")
 NOTIFY_EMAIL  = "lizphonics1991@me.com"
 BREVO_KEY     = st.secrets.get("brevo_api_key", "")
@@ -221,6 +304,34 @@ if st.session_state.phase == "intro":
         "Optionally, you can give a second alternate version of the full test."
     )
     st.markdown("---")
+    st.write("**Prefer paper?** Print the sheets you need before you start:")
+    col_p1, col_p2 = st.columns(2)
+    with col_p1:
+        st.link_button("🖨 Print Original word sheet", PAPER_TEST_URL, use_container_width=True)
+        st.download_button(
+            "🖨 Print Form A word sheet",
+            data=make_word_sheet("Form A", FORM_A),
+            file_name="40L_form_a.html",
+            mime="text/html",
+            use_container_width=True,
+        )
+    with col_p2:
+        st.download_button(
+            "🖨 Print Extra words sheet",
+            data=make_extra_words_sheet(),
+            file_name="40L_extra_words.html",
+            mime="text/html",
+            use_container_width=True,
+        )
+        st.download_button(
+            "🖨 Print Form B word sheet",
+            data=make_word_sheet("Form B", FORM_B),
+            file_name="40L_form_b.html",
+            mime="text/html",
+            use_container_width=True,
+        )
+    st.caption("Open each downloaded file in your browser and use File → Print.")
+    st.markdown("---")
     st.markdown(
         "**Student info** — grade and age help with calibration and are greatly appreciated, "
         "but all fields are optional."
@@ -230,11 +341,11 @@ if st.session_state.phase == "intro":
     age   = st.text_input("Student age (optional, e.g. 9, 14)")
 
     st.markdown("---")
-    st.write("**After the original test and extra words, would you like to give a second full test?**")
+    st.write("**After the original test and extra words, would you like to give additional tests?**")
     want_second = st.radio(
-        "Second test (optional)",
-        ["No thanks", "Yes — Form A", "Yes — Form B"],
-        horizontal=True,
+        "Additional tests (optional)",
+        ["No thanks", "Yes — Form A", "Yes — Form B", "Yes — Form A and Form B"],
+        horizontal=False,
     )
 
     if st.button("▶ Start testing", type="primary"):
@@ -247,6 +358,8 @@ if st.session_state.phase == "intro":
             order.append("form_a")
         elif want_second == "Yes — Form B":
             order.append("form_b")
+        elif want_second == "Yes — Form A and Form B":
+            order += ["form_a", "form_b"]
         st.session_state.sequence_order = order
         st.session_state.phase = "testing"
         st.rerun()
